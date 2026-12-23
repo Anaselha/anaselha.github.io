@@ -2,11 +2,24 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Mode clair ou sombre
-  const racine = document.documentElement, bm = $('#mode');
-  const nom = () => bm.setAttribute('aria-label', racine.dataset.mode === 'sombre' ? 'Passer en mode clair' : 'Passer en mode sombre');
-  bm.onclick = () => { racine.dataset.mode = racine.dataset.mode === 'sombre' ? 'clair' : 'sombre'; nom(); try { localStorage.setItem('mode', racine.dataset.mode); } catch {} };
-  nom();
+  // Deux versions : Jour et Nuit. Le choix est gardé d'une page à l'autre
+  const racine = document.documentElement, mo = $$('.modes button');
+  const montreMode = m => { racine.dataset.mode = m; mo.forEach(b => b.setAttribute('aria-pressed', b.dataset.choix === m)); };
+  montreMode(racine.dataset.mode);
+  mo.forEach(b => b.onclick = () => { const m = b.dataset.choix; if (m === racine.dataset.mode) return; try { localStorage.setItem('mode', m); } catch {}
+    if (calme || !document.startViewTransition) return montreMode(m);
+    const r = b.getBoundingClientRect(); racine.style.setProperty('--cx', r.x + r.width / 2 + 'px'); racine.style.setProperty('--cy', r.y + r.height / 2 + 'px');
+    racine.classList.add('bascule'); document.startViewTransition(() => montreMode(m)).finished.finally(() => racine.classList.remove('bascule')); });
+  addEventListener('load', () => setTimeout(() => $$('.film img,.fondap').forEach(i => i.loading = 'eager'), 1500));
+
+  // Accueil : le bandeau prend un fond après l'ouverture
+  const bar = $('.bar');
+  if (racine.classList.contains('accueil')) { const def = () => bar.classList.toggle('plein', scrollY > 40); addEventListener('scroll', def, { passive: true }); def(); }
+
+  // Accueil : les métiers, en liste avec un panneau, en accordéon sur téléphone
+  const ex = $$('.noms button');
+  if (ex.length) { const pa = $$('.pans article'), etroit = matchMedia('(max-width:900px)'), place = () => pa.forEach((a, i) => etroit.matches ? ex[i].after(a) : $('.pans').append(a)); place(); etroit.onchange = place;
+    ex.forEach((b, i) => b.onclick = () => { const f = etroit.matches && pa[i].classList.contains('on'); ex.forEach((q, j) => { const o = i === j && !f; q.setAttribute('aria-expanded', o); pa[j].classList.toggle('on', o); }); if (etroit.matches && !f) b.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' }); }); }
 
   // Menu sur petit écran
   const bg = $('.burger'), menu = $('#menu');
@@ -25,34 +38,9 @@
     document.addEventListener('click', e => { if (!de.contains(e.target)) va(false); });
   }
 
-  // Accueil : le parcours d'un client avance avec le défilement
-  const re = $('.recit');
-  if (re) {
-    const ch = $$('.chap', re), av = $$('.avance button', re), n = ch.length, grand = matchMedia('(min-width:1081px) and (min-height:620px) and (prefers-reduced-motion:no-preference)');
-    let ici = 0, prevu = false; const course = () => re.offsetHeight - $('.fixe', re).offsetHeight;
-    const place = () => { prevu = false; if (!grand.matches) return;
-      const p = Math.min(1, Math.max(0, (72 - re.getBoundingClientRect().top) / course())) * n, i = Math.min(n - 1, Math.floor(p));
-      av.forEach((b, k) => b.style.setProperty('--p', Math.min(1, Math.max(0, p - k))));
-      if (i !== ici) { ch[ici].classList.remove('actif'); av[ici].removeAttribute('aria-current'); ici = i; ch[i].classList.add('actif'); av[i].setAttribute('aria-current', 'step'); } };
-    const regle = () => { racine.classList.toggle('anime', grand.matches); place(); };
-    av.forEach((b, k) => b.onclick = () => scrollTo({ top: re.offsetTop - 72 + course() * (k + .5) / n, behavior: 'smooth' }));
-    addEventListener('scroll', () => { if (!prevu) { prevu = true; requestAnimationFrame(place); } }, { passive: true }); addEventListener('resize', place); grand.onchange = regle; regle();
-  }
-
-  // Logos : défilement continu, avec un bouton d'arrêt
-  const pi = $('.piste');
-  if (pi && !calme) { const l = $('.logos', pi), s = pi.closest('section'), ar = $('#arret');
-    [...l.children].forEach(x => { const y = x.cloneNode(true); y.setAttribute('aria-hidden', 'true'); $$('img', y).forEach(i => i.alt = ''); l.append(y); });
-    s.classList.add('defile'); ar.hidden = false; ar.onclick = () => { ar.textContent = s.classList.toggle('stop') ? 'Relancer le défilement' : 'Arrêter le défilement'; };
-  }
-
-  // Services : le sujet lu est signalé dans le sommaire
-  const gr = $$('.groupe');
-  if (gr.length) { const o = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) $$('.sommaire a').forEach(a => a.classList.toggle('ici', a.hash === '#' + e.target.id)); }), { rootMargin: '-30% 0px -60% 0px' }); gr.forEach(g => o.observe(g)); $('.sommaire a').classList.add('ici'); }
-
   // Apparition douce des blocs situés sous l'écran
   if (!calme) { const o = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('la'); o.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-    $$('.sec .tete,.sec .deux>*,.packs,.etapes,.inclus,.arts,.exemple,.moi-bande>*,.fin>*,.choix>*').forEach(e => { if (e.getBoundingClientRect().top > innerHeight) { e.classList.add('apparait'); o.observe(e); } }); }
+    $$('.sec .tete,.sec .deux>*,.packs>*,.etapes>*,.inclus>*,.arts>*,.exemple>*,.fin>*,.projets>*,.servs>*,.s>h2,.ti>*,.affs>*,.duo>*,.exp,.tx>*,.vids>div>*,.idx li,.prix li').forEach(e => { if (e.getBoundingClientRect().top > innerHeight) { e.style.setProperty('--d', Math.min([...e.parentNode.children].indexOf(e), 4) * .07 + 's'); e.classList.add('apparait'); o.observe(e); } }); }
 
   // Contact : prépare le message, le visiteur l'envoie lui-même
   const fo = $('#projet');
@@ -69,16 +57,6 @@
       $('#etat').textContent = mail ? 'Votre messagerie s’ouvre avec le message prêt à envoyer.' : 'WhatsApp s’ouvre avec le message prêt à envoyer.';
     };
   }
-
-  // Accueil : choix du type de site
-  const scene = $('#scene');
-  if (scene) $$('.types button').forEach(b => b.onclick = () => {
-    $$('.types button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    const d = b.dataset, i = $('img', scene);
-    i.src = `media/${d.img}.webp`; i.alt = `Page d’accueil de ${d.nom}`;
-    $('strong', scene).textContent = d.nom; $('.legende span', scene).textContent = d.txt; $('.btn', scene).href = d.vers; $('.btn', scene).textContent = d.lien;
-    scene.classList.remove('change'); void scene.offsetWidth; scene.classList.add('change');
-  });
 
   // Page projets : filtres, avec une adresse par type
   const fs = $$('.filtres button');
