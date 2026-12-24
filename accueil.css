@@ -1,6 +1,6 @@
 /* Accueil : outils/accueil.py */
 :root{--scene:#dbe4e8}[data-mode=sombre]{--scene:#010507}.accueil .bar{position:fixed;inset:0 0 auto}.accueil .bar:not(.plein,:has(.ouvert)){background:none;border-color:transparent}.accueil .bar:not(.plein) .modes{background:color-mix(in srgb,var(--fond) 55%,transparent)}
-.s{padding:clamp(80px,10vw,160px) var(--m)}.idx li a,.prix a{text-decoration:none}.n,[data-mode=sombre] .j{display:none!important}[data-mode=sombre] .n{display:block!important}
+.s{padding:clamp(80px,10vw,160px) var(--m)}.idx li a,.prix a{text-decoration:none}
 .film{position:relative;background:var(--scene)}.colle{position:relative;height:100svh;min-height:600px;overflow:hidden}.film img,.film canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 50%}.film canvas,.film .net{opacity:0;pointer-events:none}.film .net{object-position:50% 50%}
 .js .film .titre>*{animation:arrive .8s var(--souple) both}.js .film .titre>:nth-child(2){animation-delay:.12s}.js .film .titre>:nth-child(3){animation-delay:.22s}.js .film.attend .titre{visibility:hidden}.js .film.attend .titre>*{animation:none}
 .film.long{height:230svh}.film.long .colle{position:sticky;top:0}
@@ -45,3 +45,4 @@ h1,h2{letter-spacing:-.035em}h2{font-size:clamp(2.3rem,4.4vw,4.4rem)}h3{letter-s
 
 @media(max-width:900px){.bande{scroll-snap-type:x proximity;scroll-padding:var(--m)}.bande li{scroll-snap-align:start}.bande img{height:380px}}
 .accueil:has(.film.attend) .bar.bar:not(#x){background:var(--fond);border-color:var(--trait)}.accueil .bar{transition:background-color .4s,border-color .4s}
+.exp figure>.sch{height:auto;aspect-ratio:auto;max-height:none;background:none}

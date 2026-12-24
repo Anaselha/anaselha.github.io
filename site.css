@@ -71,3 +71,4 @@ footer{background:var(--fond);color:var(--doux);padding:clamp(40px,5vw,72px) var
 @media(max-width:389px){.bar .nom .marque{display:none}}@media(max-width:345px){.bar .nom{font-size:.86rem}.modes button{padding:0 8px}.burger{width:64px}}
 @media(prefers-reduced-motion:reduce){*,::view-transition-old(root),::view-transition-new(root){animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .trio.films video{width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;border-radius:12px;display:block;background:#0a1e28}
+.n,[data-mode=sombre] .j{display:none!important}[data-mode=sombre] .n{display:block!important}.sch img{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 0 0 1px var(--trait)}.schf{margin:0}.schf figcaption{margin-top:12px;color:var(--doux)}.js .visuel>.schf{animation:arrive .7s .14s var(--souple) both}
