@@ -10,11 +10,53 @@
     if (calme || !document.startViewTransition) return montreMode(m);
     const r = b.getBoundingClientRect(); racine.style.setProperty('--cx', r.x + r.width / 2 + 'px'); racine.style.setProperty('--cy', r.y + r.height / 2 + 'px');
     racine.classList.add('bascule'); document.startViewTransition(() => montreMode(m)).finished.finally(() => racine.classList.remove('bascule')); });
-  addEventListener('load', () => setTimeout(() => $$('.film img,.fondap').forEach(i => i.loading = 'eager'), 1500));
+  addEventListener('load', () => setTimeout(() => $$('.film picture img,.fondap').forEach(i => i.loading = 'eager'), 1500));
 
   // Accueil : le bandeau prend un fond après l'ouverture
   const bar = $('.bar');
   if (racine.classList.contains('accueil')) { const def = () => bar.classList.toggle('plein', scrollY > 40); addEventListener('scroll', def, { passive: true }); def(); }
+
+  // Accueil : la caméra part de l'écran Mojazine et recule. Sur grand écran, le défilement la fait rentrer dans l'écran
+  const film = $('.film'), eco = navigator.connection && navigator.connection.saveData;
+  if (film && !calme && !eco) {
+    const c = $('canvas', film), x = c.getContext('2d'), ti = $('.titre', film), net = $('.net', film), tel = matchMedia('(orientation:portrait)').matches, N = tel ? 24 : 40, jeux = {};
+    const borne = v => Math.max(0, Math.min(1, v)), mode = () => racine.dataset.mode === 'sombre' ? 'nuit' : 'clair';
+    [c.width, c.height] = tel ? [720, 1120] : [1600, 900]; film.classList.toggle('long', !tel);
+    const charge = m => jeux[m] || (jeux[m] = (() => { const im = [...Array(N)].map((_, i) => { const g = new Image(); g.src = `media/film/${m}-${tel ? 'tel' : 'bureau'}/${String(i).padStart(2, '0')}.webp`; return g; });
+      const j = { im, ok: false }; j.pret = Promise.all(im.map(g => g.decode())).then(() => { j.ok = true; }).catch(() => {}); return j; })());
+    const dessine = k => { const g = charge(mode()).im[Math.round(borne(k) * (N - 1))]; if (g.complete && g.naturalWidth) x.drawImage(g, 0, 0, c.width, c.height); };
+    let intro = true;
+    const suit = () => { if (intro || tel) return; const p = borne(scrollY / (film.offsetHeight - innerHeight)), q = 1 - borne(p / .8);
+      ti.style.opacity = borne(1 - p * 5); ti.style.visibility = p > .2 ? 'hidden' : '';
+      if (!charge(mode()).ok) { c.style.opacity = net.style.opacity = 0; return; }
+      if (p > .002) { dessine(q); c.style.objectPosition = `${50 + 50 * q}% 50%`; }
+      c.style.opacity = p > .002 ? 1 : 0; net.style.opacity = borne((p - .78) / .06);
+      const w = innerWidth, h = innerHeight; net.style.scale = 1 + (1.025 * Math.max(w / 16, h / 9) / Math.max(w / 16, h / 10) - 1) * (1 - borne((p - .84) / .16)); };
+    const fini = () => { if (!intro) return; intro = false; film.classList.remove('attend'); c.style.opacity = 0; suit(); };
+    const J = charge(mode()), depart = performance.now();
+    if (scrollY > 10) fini(); else {
+      film.classList.add('attend'); c.style.opacity = 1; J.im[0].decode().then(() => intro && dessine(0)).catch(() => {});
+      const secours = setTimeout(fini, 2200);
+      J.pret.then(() => { if (!intro) return suit(); clearTimeout(secours); if (!J.ok || scrollY > 10) return fini();
+        const t0 = Math.max(performance.now(), depart + 450);
+        requestAnimationFrame(function pas(t) { if (!intro) return; if (scrollY > 10) return fini();
+          const k = borne((t - t0) / 1900), e = 1 - (1 - k) ** 2; dessine(e); if (e > .72) film.classList.remove('attend');
+          if (k < 1) return requestAnimationFrame(pas);
+          c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 }); fini(); }); }); }
+    addEventListener('scroll', suit, { passive: true }); addEventListener('resize', suit);
+    mo.forEach(b => b.addEventListener('click', () => { if (intro) fini(); charge(mode()).pret.then(suit); suit(); }));
+  }
+
+  // Affiches : la bande avance avec la page
+  const ba = $('.bande');
+  if (ba && !calme && matchMedia('(min-width:901px)').matches) {
+    const u = $('ul', ba), va = () => { const r = ba.getBoundingClientRect(), k = Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight + r.height))); u.style.transform = `translateX(${-k * Math.max(0, u.scrollWidth - ba.clientWidth)}px)`; };
+    ba.classList.add('auto'); ba.removeAttribute('tabindex'); addEventListener('scroll', va, { passive: true }); addEventListener('resize', va); addEventListener('load', va); va(); }
+
+  // Vidéos : lecture sans le son quand elles sont visibles, arrêt si le visiteur met en pause
+  if (!calme && !eco) {
+    const vu = new WeakSet(), o = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: i }) => { if (i) { vu.add(v); if (!v.stop) v.play().catch(() => {}); } else { vu.delete(v); v.pause(); } }), { threshold: .4 });
+    $$('[data-v]').forEach(v => { v.muted = true; v.onpause = () => { if (vu.has(v) && !document.hidden) v.stop = true; }; v.onplay = () => { v.stop = false; }; o.observe(v); }); }
 
   // Accueil : les métiers, en liste avec un panneau, en accordéon sur téléphone
   const ex = $$('.noms button');
@@ -40,7 +82,7 @@
 
   // Apparition douce des blocs situés sous l'écran
   if (!calme) { const o = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('la'); o.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-    $$('.sec .tete,.sec .deux>*,.packs>*,.etapes>*,.inclus>*,.arts>*,.exemple>*,.fin>*,.projets>*,.servs>*,.s>h2,.ti>*,.affs>*,.duo>*,.exp,.tx>*,.vids>div>*,.idx li,.prix li').forEach(e => { if (e.getBoundingClientRect().top > innerHeight) { e.style.setProperty('--d', Math.min([...e.parentNode.children].indexOf(e), 4) * .07 + 's'); e.classList.add('apparait'); o.observe(e); } }); }
+    $$('.sec .tete,.sec .deux>*,.packs>*,.etapes>*,.inclus>*,.arts>*,.exemple>*,.fin>*,.projets>*,.servs>*,.s>h2,.ti>*,.duo>*,.exp,.tx>*,.vids>div>*,.idx li,.prix li').forEach(e => { if (e.getBoundingClientRect().top > innerHeight) { e.style.setProperty('--d', Math.min([...e.parentNode.children].indexOf(e), 4) * .07 + 's'); e.classList.add('apparait'); o.observe(e); } }); }
 
   // Contact : prépare le message, le visiteur l'envoie lui-même
   const fo = $('#projet');
